@@ -9,6 +9,6 @@ async function bootstrap() {
     routeConflictPolicy: { duplicate: 'error', shadow: 'warn' },
   });
   app.useGlobalPipes(new ValidationPipe);
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(process.env.PORT ?? 3001);
 }
 await bootstrap();

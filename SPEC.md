@@ -56,15 +56,14 @@ Key decisions:
 - ⚠️ Data is stored in memory and lost on restart
 - ⚠️ Tests are the generated defaults and partly outdated
 
-### Phase 1. Restructure into a monorepo ⬜
+### Phase 1. Restructure into a monorepo ✅
 
-1. ⬜ Move the Nest files into `api/` (src, test, scripts, configs, package.json)
-2. ⬜ Root `package.json` with `"workspaces": ["api", "web"]` and these scripts:
-   - `dev`: runs `api` and `web` together via `concurrently`
-   - `db:up` / `db:down`: `docker compose up -d` / `down`
-   - `db:migrate`, `db:rollback`, `db:seed`, `db:reset`
-3. ⬜ Nest listens on `PORT=3001`
-4. ⬜ After the move, verify that `npm run dev -w api`, `npm test -w api` and `lint` still work
+1. ✅ Move the Nest files into `api/` (src, test, scripts, configs, package.json); the package is renamed `@devmatch/api`
+2. ✅ Root `package.json` with `"workspaces": ["api"]` and `dev`, `build`, `test`, `test:e2e`, `lint`, `format` scripts that delegate to `api`. One `package-lock.json` at the root, with dependency versions unchanged
+   - `"web"` joins `workspaces` in Phase 7, and `dev` then runs both through `concurrently`
+   - `db:*` scripts come in Phases 2–3
+3. ✅ Nest listens on `PORT=3001` (curl scripts updated)
+4. ✅ Verified after the move: `build`, `lint` (only pre-existing unused-import warnings), `test`, `test:e2e`, and `npm run dev` → `GET /profiles` on 3001 returns 200
 
 ### Phase 2. PostgreSQL and the connection ⬜
 

@@ -1,0 +1,1 @@
+curl -X DELETE -i http://localhost:3001/profiles/e6f4b252-727a-44cc-961b-dad6b706b258
