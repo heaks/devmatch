@@ -13,7 +13,7 @@
     "format": "npm run format -w api",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:psql": "docker compose exec postgres psql -U devmatch -d devmatch",
-    "db:psql:test": "docker compose exec postgres psql -U devmatch -d devmatch_test"
+    "db:psql": "docker compose exec postgres psql -U devmatch_user -d devmatch_db",
+    "db:psql:test": "docker compose exec postgres psql -U devmatch_user -d devmatch_test_db"
   }
 }

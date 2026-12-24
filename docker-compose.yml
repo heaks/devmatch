@@ -2,19 +2,19 @@ services:
   postgres:
     image: postgres:18
     environment:
-      POSTGRES_USER: devmatch
-      POSTGRES_PASSWORD: devmatch
-      POSTGRES_DB: devmatch
+      POSTGRES_USER: devmatch_user
+      POSTGRES_PASSWORD: pass1234
+      POSTGRES_DB: devmatch_db
     ports:
       # 5432 on the host is often taken by other projects' Postgres
       - '5433:5432'
     volumes:
       # postgres:18+ keeps data under /var/lib/postgresql/<major>/docker
       - pgdata:/var/lib/postgresql
-      # runs only on first start (empty volume): creates devmatch_test
+      # runs only on first start (empty volume): creates devmatch_test_db
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U devmatch -d devmatch']
+      test: ['CMD-SHELL', 'pg_isready -U devmatch_user -d devmatch_db']
       interval: 2s
       timeout: 3s
       retries: 15
