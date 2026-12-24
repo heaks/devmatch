@@ -15,6 +15,7 @@ Legend: ✅ done · ⬜ to do · ❓ needs a decision (see "Open questions")
 ```
 devmatch/
 ├── api/                    NestJS (port 3001)
+│   ├── .env.example        PORT, DATABASE_URL, DATABASE_URL_TEST
 │   ├── db/
 │   │   ├── migrations/     *.sql: up/down migrations (dbmate)
 │   │   └── seed.sql        sample data
@@ -23,9 +24,9 @@ devmatch/
 │       ├── profiles/
 │       └── matches/
 ├── web/                    Next.js App Router + Tailwind (port 3000)
-├── docker-compose.yml      postgres (plus a separate test database)
+├── docker-compose.yml      postgres:18 on host port 5433 (+ devmatch_test)
+├── docker/postgres/init/   first-start SQL (creates the test database)
 ├── package.json            npm workspaces, top-level dev/test scripts
-├── .env.example
 └── SPEC.md
 ```
 
@@ -65,16 +66,19 @@ Key decisions:
 3. ✅ Nest listens on `PORT=3001` (curl scripts updated)
 4. ✅ Verified after the move: `build`, `lint` (only pre-existing unused-import warnings), `test`, `test:e2e`, and `npm run dev` → `GET /profiles` on 3001 returns 200
 
-### Phase 2. PostgreSQL and the connection ⬜
+### Phase 2. PostgreSQL and the connection ✅
 
-1. ⬜ `docker-compose.yml`: `postgres:18` image, a data volume and a healthcheck. An init script creates two databases, `devmatch` and `devmatch_test`
-2. ⬜ `.env.example` / `api/.env`: `DATABASE_URL`, `DATABASE_URL_TEST`, `PORT`
-3. ⬜ `@nestjs/config`: load env vars and validate them on startup (the app fails with a clear error if `DATABASE_URL` is missing)
-4. ⬜ `DatabaseModule` (`@Global`):
-   - `PG_POOL` provider → `new Pool({ connectionString })`
-   - `DatabaseService` with `query<T>(sql, params)` and `transaction(fn)` (BEGIN / COMMIT / ROLLBACK on a single client)
+1. ✅ `docker-compose.yml`: `postgres:18` image, a data volume and a healthcheck. Host port **5433**, because 5432 is often taken by other projects. `docker/postgres/init/01-create-test-db.sql` creates `devmatch_test` on first start; `devmatch` comes from `POSTGRES_DB`
+2. ✅ `api/.env.example` (tracked) → `api/.env` (gitignored): `PORT`, `DATABASE_URL`, `DATABASE_URL_TEST`
+3. ✅ `@nestjs/config` + `src/config/env.validation.ts` (class-validator): a bad or missing env stops startup and lists every problem. `main.ts` reads `PORT` through `ConfigService` and calls `enableShutdownHooks()`
+4. ✅ `DatabaseModule` (`@Global`):
+   - `PG_POOL` provider (Symbol token) → `new Pool({ connectionString, max: 10, connectionTimeoutMillis: 5000 })`
+   - `DatabaseService.query<T>(sql, params)` and `transaction(fn)`: BEGIN / COMMIT / ROLLBACK on one client; if ROLLBACK itself fails, the client is destroyed instead of being returned to the pool
+   - `pool.on('error')` listener, so an idle connection dropped by a Postgres restart doesn't crash the process
    - `onModuleDestroy` → `pool.end()`
-5. ⬜ `GET /health` runs `SELECT 1` and reports whether the database is reachable
+   - unit tests for commit / rollback / failed rollback (`database.service.spec.ts`)
+5. ✅ `GET /health` runs `SELECT 1`: 200 `{ status: 'ok', database: 'up' }`, or 503 when Postgres is down. Verified live: up → stop container → 503 → start → 200
+6. ✅ Root scripts: `db:up` (waits for healthy), `db:down`, `db:psql`, `db:psql:test`. psql runs inside the container, so no local install is needed
 
 ### Phase 3. Schema, migrations, seed ⬜
 

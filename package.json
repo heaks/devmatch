@@ -10,6 +10,10 @@
     "test": "npm run test -w api",
     "test:e2e": "npm run test:e2e -w api",
     "lint": "npm run lint -w api",
-    "format": "npm run format -w api"
+    "format": "npm run format -w api",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:psql": "docker compose exec postgres psql -U devmatch -d devmatch",
+    "db:psql:test": "docker compose exec postgres psql -U devmatch -d devmatch_test"
   }
 }
